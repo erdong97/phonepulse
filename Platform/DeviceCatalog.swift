@@ -60,6 +60,10 @@ enum DeviceCatalog {
         "iPhone17,1": model("iPhone 16 Pro", 3582, "A18 Pro", gpu: 6, island: true),
         "iPhone17,2": model("iPhone 16 Pro Max", 4685, "A18 Pro", gpu: 6, island: true),
         "iPhone17,5": model("iPhone 16e", 4005, "A18", gpu: 4),
-        // TODO: iPhone 17 系列（iPhone18,x）—— 不同地区 SIM 版本容量不同，需核对后补充
+        // iPhone 17 系列容量按实体 SIM 版（国行）；eSIM 版 Pro 4252 / Pro Max 5088
+        "iPhone18,3": model("iPhone 17", 3692, "A19", gpu: 5, island: true),
+        "iPhone18,4": model("iPhone Air", 3149, "A19 Pro", gpu: 5, island: true),
+        "iPhone18,1": model("iPhone 17 Pro", 3988, "A19 Pro", gpu: 6, island: true),
+        "iPhone18,2": model("iPhone 17 Pro Max", 4823, "A19 Pro", gpu: 6, island: true),
     ]
 }
