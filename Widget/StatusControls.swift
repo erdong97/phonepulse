@@ -63,7 +63,7 @@ struct LiveActivityControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: ControlKind.liveActivity, provider: LiveActivityControlProvider()) { value in
             ControlWidgetButton(action: ToggleLiveActivityIntent()) {
-                Label(value.toggleTitle, systemImage: value.toggleIcon)
+                Label { Text(value.toggleTitle) } icon: { Image(systemName: value.toggleIcon).symbolRenderingMode(.monochrome) }
             }
         }
         .displayName("灵动岛开关")
@@ -76,7 +76,7 @@ struct RefreshStatusControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: ControlKind.refresh) {
             ControlWidgetButton(action: RefreshAllIntent()) {
-                Label("刷新手机状态", systemImage: "arrow.clockwise")
+                Label { Text("刷新手机状态") } icon: { Image(systemName: "arrow.clockwise").symbolRenderingMode(.monochrome) }
             }
         }
         .displayName("刷新手机状态")
@@ -89,7 +89,7 @@ struct CycleFocusControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: ControlKind.cycleFocus, provider: LiveActivityControlProvider()) { value in
             ControlWidgetButton(action: CycleLiveActivityFocusIntent()) {
-                Label(value.focusTitle, systemImage: "arrow.left.arrow.right")
+                Label { Text(value.focusTitle) } icon: { Image(systemName: "arrow.left.arrow.right").symbolRenderingMode(.monochrome) }
             }
         }
         .displayName("切换灵动岛内容")
