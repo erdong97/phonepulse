@@ -1,21 +1,33 @@
+import Darwin
 import Foundation
-import Security
 
 /// App 与小组件之间通过 App Group 共享数据。
 /// 免费账号侧载时 App Group 不可用：两边各自读写自己的存储，App 本身不受影响，只是小组件读不到 App 里填写的设置。
 enum SharedStore {
     /// 优先用签名里实际带上的 App Group（全能签等工具会注入自己的 group 标识，
     /// 与写死的不一致时共享容器不可用）；读不到时回退到 project.yml 里声明的那个。
-    static let appGroupID: String = {
-        if let task = SecTaskCreateFromSelf(nil),
-           let value = SecTaskCopyValueForEntitlement(
-               task, "com.apple.security.application-groups" as CFString, nil),
-           let groups = value as? [String],
-           let first = groups.first {
-            return first
+    static let appGroupID: String = signedAppGroup() ?? "group.io.github.adrian-0925.phonepulse"
+
+    /// SecTask 系列 API 不在 iOS 公开 SDK 头文件里，动态查找符号调用。
+    private static func signedAppGroup() -> String? {
+        guard let handle = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW),
+              let createSym = dlsym(handle, "SecTaskCreateFromSelf"),
+              let copySym = dlsym(handle, "SecTaskCopyValueForEntitlement") else {
+            return nil
         }
-        return "group.io.github.adrian-0925.phonepulse"
-    }()
+        typealias CreateFn = @convention(c) (UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
+        typealias CopyFn = @convention(c) (
+            UnsafeMutableRawPointer, CFString, UnsafeMutablePointer<UnsafeMutableRawPointer?>?
+        ) -> UnsafeMutableRawPointer?
+        let create = unsafeBitCast(createSym, to: CreateFn.self)
+        let copy = unsafeBitCast(copySym, to: CopyFn.self)
+        guard let task = create(nil),
+              let valuePtr = copy(task, "com.apple.security.application-groups" as CFString, nil) else {
+            return nil
+        }
+        let value = Unmanaged<CFTypeRef>.fromOpaque(valuePtr).takeRetainedValue()
+        return (value as? [String])?.first
+    }
 
     enum Key {
         static let snapshot = "latestSnapshot"
