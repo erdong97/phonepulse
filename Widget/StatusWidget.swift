@@ -45,39 +45,44 @@ struct StatusEntry: TimelineEntry {
     }
 }
 
-struct StatusProvider: AppIntentTimelineProvider {
+// 原为 AppIntentTimelineProvider（可长按编辑预设）。侧载签名后 App Intents
+// 元数据疑似失效，导致系统拿不到时间线、一直显示占位图；改静态配置绕开。
+struct StatusProvider: TimelineProvider {
     func placeholder(in context: Context) -> StatusEntry {
         .preview()
     }
 
-    func snapshot(for configuration: StatusWidgetIntent, in context: Context) async -> StatusEntry {
+    func getSnapshot(in context: Context, completion: @escaping (StatusEntry) -> Void) {
         if context.isPreview {
-            return .preview(preset: configuration.preset, metrics: configuration.metrics)
+            completion(.preview())
+            return
         }
-        return await makeEntry(configuration)
+        Task { completion(await makeEntry()) }
     }
 
-    func timeline(for configuration: StatusWidgetIntent, in context: Context) async -> Timeline<StatusEntry> {
-        let entry = await makeEntry(configuration)
-        // 这里只是"希望"的刷新时间，实际由系统按刷新额度决定（通常 15 分钟以上一次）
-        let minutes: Double = entry.snapshot.battery.state == .charging ? 5 : 15
-        return Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(minutes * 60)))
+    func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
+        Task {
+            let entry = await makeEntry()
+            // 这里只是"希望"的刷新时间，实际由系统按刷新额度决定（通常 15 分钟以上一次）
+            let minutes: Double = entry.snapshot.battery.state == .charging ? 5 : 15
+            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(minutes * 60))))
+        }
     }
 
-    private func makeEntry(_ configuration: StatusWidgetIntent) async -> StatusEntry {
+    private func makeEntry() async -> StatusEntry {
         let sample = await WidgetSampler.sample()
         return StatusEntry(
             date: .now,
             snapshot: sample.snapshot,
             history: sample.history,
-            metrics: configuration.metrics,
-            preset: configuration.preset)
+            metrics: WidgetPreset.overview.metrics,
+            preset: .overview)
     }
 }
 
 struct StatusWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "PhonePulseStatus", intent: StatusWidgetIntent.self, provider: StatusProvider()) { entry in
+        StaticConfiguration(kind: "PhonePulseStatus", provider: StatusProvider()) { entry in
             StatusWidgetView(entry: entry)
                 .containerBackground(for: .widget) {
                     WidgetBackground()
