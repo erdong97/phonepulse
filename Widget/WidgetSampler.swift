@@ -6,7 +6,17 @@ enum WidgetSampler {
     private static let historyKey = "widgetBatteryHistory"
 
     static func sample() async -> (snapshot: MetricsSnapshot, history: [BatteryPoint]) {
-        let instant = await InstantSampler.read()
+        // 优先用主 App 写进 App Group 的最新快照：小组件时间线有严格时限，
+        // 自己采样要等 1 秒测网速，容易被系统掐掉导致一直显示占位图。
+        if let cached = SharedStore.load(),
+           Date.now.timeIntervalSince(cached.timestamp) < 30 * 60 {
+            let history = recordHistory(BatteryProbe.Reading(
+                rawLevel: Float(cached.battery.level ?? -1),
+                state: cached.battery.state,
+                isLowPowerMode: cached.battery.isLowPowerMode))
+            return (cached, history.points)
+        }
+        let instant = await InstantSampler.read(window: 0.3)
         let reading = instant.battery
         let history = recordHistory(reading)
         // 小组件刷新间隔较长，用历史曲线推算速度；App 打开时会有更精确的数据
