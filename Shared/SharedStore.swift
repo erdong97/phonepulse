@@ -1,10 +1,21 @@
 import Foundation
+import Security
 
 /// App 与小组件之间通过 App Group 共享数据。
 /// 免费账号侧载时 App Group 不可用：两边各自读写自己的存储，App 本身不受影响，只是小组件读不到 App 里填写的设置。
 enum SharedStore {
-    /// 必须与 project.yml 中两个 target 的 entitlements 保持一致
-    static let appGroupID = "group.io.github.adrian-0925.phonepulse"
+    /// 优先用签名里实际带上的 App Group（全能签等工具会注入自己的 group 标识，
+    /// 与写死的不一致时共享容器不可用）；读不到时回退到 project.yml 里声明的那个。
+    static let appGroupID: String = {
+        if let task = SecTaskCreateFromSelf(nil),
+           let value = SecTaskCopyValueForEntitlement(
+               task, "com.apple.security.application-groups" as CFString, nil),
+           let groups = value as? [String],
+           let first = groups.first {
+            return first
+        }
+        return "group.io.github.adrian-0925.phonepulse"
+    }()
 
     enum Key {
         static let snapshot = "latestSnapshot"
