@@ -37,7 +37,8 @@ struct LiveActivityControlValue: Equatable, Sendable {
     }
 
     var toggleIcon: String {
-        isRunning == true ? "capsule.fill" : "capsule"
+        // 描边版 capsule 在控制中心小尺寸下几乎看不见，统一用填充版
+        "capsule.fill"
     }
 
     var focusTitle: String {
